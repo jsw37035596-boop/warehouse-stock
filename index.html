@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>포장자재 모바일 수불</title>
+<meta name="description" content="창고 랙 QR을 찍어 입고·출고를 기록하는 모바일 수불 관리 화면">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#eef1f8);--mut:light-dark(#5b6170,#9aa3b8);
+--line:light-dark(#d9deea,#252b3d);--zone:light-dark(#eef2ff,#131a30);--card:light-dark(#ffffff,#0f1424);
+--blue:#1240e0;--blue2:light-dark(#1240e0,#5b7cff);--org:#ff4f00;--org2:light-dark(#c73d00,#ff7a3d);--ok:light-dark(#0b7a3b,#4fd18b)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{background:var(--blue);color:#fff;padding:14px max(16px,4vw) 0}
+header .top{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header h1{margin:0;font-size:20px;line-height:1.1}
+header small{opacity:.85;font-size:13px}
+nav{display:flex;gap:4px;margin-top:12px}
+nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 4px 12px;font-weight:700;border-bottom:4px solid transparent;opacity:.75;min-height:44px}
+nav a.on{opacity:1;border-color:#fff}
+main{max-width:860px;margin:0 auto;padding:16px max(16px,4vw) 120px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{background:var(--zone);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--mut);margin:0 0 14px}
+.note b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rack{display:block;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;min-height:110px;color:inherit;text-decoration:none}
+.rack .code{font:700 26px/1 "Space Grotesk",sans-serif}
+.rack .z{color:var(--mut);font-size:13px;margin:2px 0 8px}
+.rack .s{font-size:14px}
+.empty{color:var(--mut);font-size:14px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--zone);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.p{background:var(--blue);color:#fff}
+.btn.o{background:var(--org);color:#fff}
+.btn.g{background:transparent;border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.scan{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;background:#fff;color:var(--blue);border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;font-size:16px;white-space:nowrap}
+.scan::before{content:"";width:18px;height:18px;border:3px solid currentColor;border-radius:4px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px currentColor}
+.scan.big{background:var(--blue);color:#fff;width:100%;min-height:64px;font-size:20px;margin-bottom:14px}
+.scan.big::before{box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 0 7px #fff}
+.scan input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:100px;min-height:0;padding:0;border:0;cursor:pointer}
+.rackhead{margin:4px 0 14px}
+.rackhead h2{font-size:48px;line-height:1;margin:0}
+.rackhead .z{color:var(--mut)}
+.back{background:none;border:0;color:var(--blue2);font-weight:700;padding:8px 0;min-height:44px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--card)}
+.item h3{margin:0 0 6px;font-size:18px}
+.item .tot{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line);font-size:15px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700;white-space:nowrap}
+.tag.f{background:var(--zone);color:var(--blue2)}
+.tag.o{background:light-dark(#fff1e8,#2a1608);color:var(--org2)}
+.tag.i{background:light-dark(#e6f5ec,#0d2618);color:var(--ok)}
+.tag.x{background:light-dark(#ffe9ef,#2a0d16);color:light-dark(#b0123f,#ff7a9c)}
+.tag.c{background:var(--zone);color:var(--mut)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,4vw) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center}
+.dock .btn{flex:1;max-width:400px;font-size:18px;min-height:54px}
+.sheet{position:fixed;inset:0;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet>div{background:var(--bg);width:100%;max-width:620px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px max(16px,4vw) calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 4px;font-size:22px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700}
+.step input{width:90px;text-align:center;font:700 22px "Space Grotesk",sans-serif}
+.ob{display:grid;grid-template-columns:minmax(0,90px) minmax(0,1fr) 44px;gap:8px;margin-top:8px}
+.ob button{border:1px solid var(--line);background:var(--card);border-radius:8px}
+.pick{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,96px);gap:10px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.pick input[type=checkbox]{width:24px;height:24px;min-height:0}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts .btn{flex:1;min-height:52px;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mut);font-weight:500;background:var(--zone)}
+td.num{font-weight:600}
+.in{color:var(--ok)}.out{color:light-dark(#b0123f,#ff7a9c)}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tx .m{color:var(--mut);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 16px}
+.kpi{background:var(--zone);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font:700 30px/1.1 "Space Grotesk",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+section{margin-bottom:28px}
+section>h2{font-size:22px;margin:0 0 10px}
+.list .row:first-child{border-top:0}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.labels figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;text-align:center}
+.labels img{width:100%;display:block}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:60;max-width:92vw;font-size:15px}
+.toast button{background:none;border:0;color:var(--org);font-weight:700;min-height:36px}
+.busy{position:fixed;inset:0;background:rgba(5,8,20,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;z-index:50}
+.scanner{position:fixed;inset:0;background:#000;color:#fff;z-index:40;display:flex;flex-direction:column}
+.scanner .view{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.scanner video{width:100%;height:100%;object-fit:cover}
+.scanner .frame{position:absolute;width:min(70vw,320px);aspect-ratio:1;border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scanner .msg{position:absolute;top:16px;left:16px;right:16px;text-align:center;font-weight:700;text-shadow:0 1px 3px #000}
+.scanner .low{background:var(--bg);color:var(--ink);padding:14px max(16px,4vw) calc(14px + env(safe-area-inset-bottom,0px));max-height:52%;overflow:auto}
+.scanner .low .grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.rackhead h2{font-size:40px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div><h1>포장자재창고 수불</h1><small id="mode">불러오는 중…</small></div>
+    <button class="scan" id="scanTop">QR 찍기</button></div>
+  <nav>
+    <a href="#racks" target="_self" id="t-racks">랙</a>
+    <a href="#ledger" target="_self" id="t-ledger">수불부</a>
+    <a href="#setup" target="_self" id="t-setup">설정</a>
+  </nav>
+</header>
+<main id="view"><p class="empty">불러오는 중…</p></main>
+<div id="dock" class="dock" hidden>
+  <button class="btn p" id="bIn">입고</button>
+  <button class="btn o" id="bOut">출고</button>
+</div>
+<div id="scanner" class="scanner" hidden>
+  <div class="view"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="msg" id="scanMsg">카메라 켜는 중…</div></div>
+  <div class="low">
+    <label class="scan big">사진 찍어서 인식<input class="camIn" type="file" accept="image/*" capture="environment" aria-label="사진 찍어서 인식"></label>
+    <div class="hint" style="margin:0 0 6px">또는 랙 직접 선택</div>
+    <div class="grid" id="scanPick"></div>
+    <div class="acts" style="margin-top:12px"><button class="btn g" id="scanClose">닫기</button></div>
+    <p class="hint" id="scanDiag"></p>
+  </div>
+</div>
+<div id="sheet" class="sheet" hidden><div id="sheetBody"></div></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+var API_URL = "https://script.google.com/macros/s/AKfycbwVGAToYE95wiFxAtV_SoIGA3mNAFB6mq431I9Cg41indekLQgtXHYpd8X4Tz1k0UDL1Q/exec";
+var START_RACK = new URLSearchParams(location.search).get("rack") || "";
+var APP_URL = location.protocol.startsWith("http") ? location.origin + location.pathname : "";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const dayOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today = () => dayOf(new Date());
+const hm = ts => { const d = new Date(ts); return pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+const full = ts => { const d = new Date(ts); return dayOf(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const fmt = n => Number(n||0).toLocaleString("ko-KR");
+const ls = { get(k,d){ try{ return localStorage.getItem(k) ?? d }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
+const pause = ms => new Promise(r => setTimeout(r, ms||0));
+
+/* ---------- 데이터: 구글 시트 (Apps Script 웹앱과 주고받기) ---------- */
+const S = { racks:new Map(), items:new Map(), stock:new Map(), tx:new Map() };
+const COLS = ["racks","items","stock","tx"];
+const GAS = !!API_URL && location.protocol.startsWith("http");
+let undoOps = null, saving = false;
+
+async function call(fn, ...args){
+  const r = fn === "getAll"
+    ? await fetch(API_URL + "?fn=getAll&t=" + Date.now())
+    : await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ fn, pin: args[0], ops: args[1] }) });
+  if(!r.ok) throw new Error("서버 응답 " + r.status);
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error || "오류");
+  return j.data;
+}
+function load(d){
+  for(const col of COLS){ S[col].clear(); for(const r of (d[col]||[])){ const {id,...rest} = r; S[col].set(String(id), rest); } }
+}
+async function refresh(){
+  if(!GAS || saving) return;
+  try{ load(await call("getAll")); setMode("구글 시트 연결됨 · " + hm(Date.now())); if($("#sheet").hidden && $("#scanner").hidden) render(); }
+  catch(e){ setMode("연결 실패 · 인터넷을 확인하세요"); }
+}
+
+function sampleData(){
+  const t0 = Date.now() - 3*864e5;
+  const it = [["i1","내포장 비닐 1kg",50,"봉"],["i2","내포장 비닐 500g",80,"봉"],["i3","PP 트레이 2구",40,"봉"],["i4","실링 라벨 롤",24,"롤"]];
+  it.forEach(([id,name,per,unit]) => S.items.set(id,{name,per,unit}));
+  [["A-01","1열 하단"],["A-02","1열 중단"],["A-03","1열 상단"],["B-01","2열 하단"],["B-02","2열 중단"]].forEach(([id,zone]) => S.racks.set(id,{zone}));
+  const add = (rack,item,exp,f,opens,ago) => {
+    const ts = t0 + ago*36e5, per = S.items.get(item).per;
+    if(f) S.stock.set(fkey(rack,item,exp),{kind:"full",rack,item,exp,qty:f,bags:0,inAt:ts});
+    opens.forEach(([b,n]) => S.stock.set(uid("o"),{kind:"open",rack,item,exp,qty:0,bags:b,note:n,inAt:ts}));
+    const bags = opens.reduce((a,o)=>a+o[0],0);
+    S.tx.set(uid("t"),{ts,day:dayOf(new Date(ts)),type:"in",rack,item,exp,full:f,open:opens.length,bags,eq:f*per+bags,note:"기초 재고",who:"예시"});
+  };
+  add("A-01","i1","2027-06-30",12,[[37,"모서리 찢김"]],1);
+  add("A-01","i2","2027-05-31",6,[],2);
+  add("A-02","i3","",9,[[12,""],[25,"반품분"]],3);
+  add("B-01","i4","",4,[[10,""]],4);
+}
+
+function fkey(rack,item,exp){ return ("f_"+rack+"_"+item+"_"+(exp||"none")).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-"); }
+function rows(col){ return [...S[col]].map(([id,d]) => ({id,...d})); }
+
+/* 저장: 표시용 품목명·일시를 붙이고, 재고는 바뀌기 전 값을 같이 보내 동시 수정 충돌을 막음 */
+function decorate(o){
+  if(!o.data) return o;
+  const d = {...o.data};
+  if(o.col==="stock" || o.col==="tx") d.itemName = itemName(d.item);
+  if(o.col==="tx") d.time = full(d.ts);
+  return {...o, data:d};
+}
+async function apply(ops,msg,isUndo){
+  const prev = ops.map(o => ({col:o.col,id:o.id,data:S[o.col].get(o.id) || null}));
+  if(!GAS){
+    for(const o of ops){ o.data ? S[o.col].set(o.id,o.data) : S[o.col].delete(o.id); }
+    if(!isUndo) undoOps = prev.reverse();
+    render(); toast(msg,!isUndo); return;
+  }
+  const pin = ls.get("pin","");
+  if(!pin){ askPin(() => apply(ops,msg,isUndo)); return; }
+  const send = ops.map(o => {
+    const x = decorate(o);
+    if(o.col==="stock"){ const cur = S.stock.get(o.id); x.check = cur ? {qty:Number(cur.qty||0),bags:Number(cur.bags||0)} : null; }
+    return x;
+  });
+  const busy = showBusy("저장 중…"); saving = true;
+  try{
+    load(await call("apply", pin, send));
+    if(!isUndo) undoOps = prev.reverse();
+    setMode("구글 시트 연결됨 · " + hm(Date.now()));
+    render(); toast(msg,!isUndo);
+  }catch(e){
+    const m = String(e && e.message || e);
+    if(/PIN/.test(m)){ ls.set("pin",""); toast("PIN이 맞지 않습니다. 다시 입력하세요"); askPin(() => apply(ops,msg,isUndo)); }
+    else if(/CONFLICT/.test(m)){ saving = false; await refresh(); toast("다른 사람이 먼저 바꿨습니다. 최신 재고로 바꿨으니 다시 해주세요"); }
+    else toast("저장하지 못했습니다: " + m.slice(0,80));
+  }finally{ saving = false; busy.remove(); }
+}
+function undo(){ if(!undoOps) return; const ops = undoOps; undoOps = null; apply(ops,"되돌렸습니다",true); }
+
+function askPin(then){
+  openSheet(`<h3>PIN 입력</h3><p class="hint">입고·출고를 저장하려면 창고 PIN이 필요합니다. 이 폰은 한 번 입력하면 기억합니다.</p>
+    <label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+    <div class="acts"><button class="btn g" id="cx">취소</button><button class="btn p" id="ok">확인</button></div>`);
+  $("#pinIn").focus();
+  $("#cx").onclick = closeSheet;
+  const go = () => { const v = $("#pinIn").value.trim(); if(!v) return; ls.set("pin",v); closeSheet(); then && then(); };
+  $("#ok").onclick = go; $("#pinIn").onkeydown = e => { if(e.key==="Enter") go(); };
+}
+function showBusy(t){ const b = document.createElement("div"); b.className = "busy"; b.textContent = t; document.body.append(b); return b; }
+
+let tt;
+function toast(msg,canUndo){
+  const t = $("#toast");
+  t.innerHTML = "<span></span>" + (canUndo ? "<button id='undo'>되돌리기</button>" : "");
+  t.firstChild.textContent = msg; t.hidden = false;
+  if(canUndo) $("#undo").onclick = () => { t.hidden = true; undo(); };
+  clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 6000);
+}
+
+/* ---------- 재고 계산 ---------- */
+function rackStock(rack){
+  const by = new Map();
+  for(const s of rows("stock").filter(s => s.rack===rack)){
+    if(!by.has(s.item)) by.set(s.item,{full:[],open:[]});
+    by.get(s.item)[s.kind==="full"?"full":"open"].push(s);
+  }
+  for(const g of by.values()){
+    g.full.sort((a,b) => (a.exp||"9999").localeCompare(b.exp||"9999") || a.inAt-b.inAt);
+    g.open.sort((a,b) => a.inAt-b.inAt);
+  }
+  return by;
+}
+const itemName = id => S.items.get(id)?.name || "(삭제된 품목)";
+const unitOf = id => S.items.get(id)?.unit || "봉";
+const perOf = id => Number(S.items.get(id)?.per || 0);
+
+/* ---------- 화면 ---------- */
+function route(){ return (location.hash||"#racks").slice(1); }
+function render(){
+  const r = route();
+  const tab = r.startsWith("rack-") ? "racks" : (["ledger","setup"].includes(r) ? r : "racks");
+  ["racks","ledger","setup"].forEach(t => $("#t-"+t).classList.toggle("on",t===tab));
+  $("#dock").hidden = true;
+  if(r.startsWith("rack-")) viewRack(r.slice(5));
+  else if(r==="ledger") viewLedger();
+  else if(r==="setup") viewSetup();
+  else viewRacks();
+}
+
+function viewRacks(){
+  const q = (ls.get("q","")||"").toLowerCase();
+  const list = rows("racks").sort((a,b)=>a.id.localeCompare(b.id)).filter(r => !q || r.id.toLowerCase().includes(q) || (r.zone||"").toLowerCase().includes(q) || [...rackStock(r.id).keys()].some(i => itemName(i).toLowerCase().includes(q)));
+  $("#view").innerHTML = `
+    <button class="scan big" id="scanBig">랙 QR 찍기</button>
+    <p class="note"><b>QR 찍기</b>를 누르고 랙 QR을 네모 안에 비추면 그 랙 화면으로 들어갑니다. 폰 기본 카메라로 찍어도 같은 화면이 열립니다.</p>
+    <div class="bar" style="margin-bottom:12px"><input id="q" placeholder="랙 번호나 품목으로 찾기" value="${esc(q)}"></div>
+    ${GAS ? "" : '<p class="hint" style="margin:-6px 0 12px">예시 데이터입니다. 미리보기라 저장되지 않습니다.</p>'}
+    <div class="grid">${list.map(r => {
+      const st = rackStock(r.id); let f=0,o=0; st.forEach(g => { f+=g.full.reduce((a,s)=>a+Number(s.qty),0); o+=g.open.length; });
+      return `<a class="rack" target="_self" href="#rack-${esc(r.id)}">
+        <div class="code">${esc(r.id)}</div><div class="z">${esc(r.zone||"")}</div>
+        <div class="s">${st.size ? `${st.size}개 품목<br>정박스 <b>${f}</b> · 낱봉 <b>${o}</b>` : '<span class="empty">비어 있음</span>'}</div></a>`;
+    }).join("") || '<p class="empty">등록된 랙이 없습니다. 설정에서 랙을 추가하세요.</p>'}</div>`;
+  $("#scanBig").onclick = openScanner;
+  const qi = $("#q");
+  qi.oninput = () => { ls.set("q",qi.value); const p = qi.selectionStart; viewRacks(); const n=$("#q"); n.focus(); n.setSelectionRange(p,p); };
+}
+
+function viewRack(id){
+  const rack = S.racks.get(id);
+  if(!rack){ $("#view").innerHTML = `<button class="back" id="bk">← 랙 목록</button><p class="empty">"${esc(id)}" 랙을 찾을 수 없습니다. 설정에서 등록됐는지 확인하세요.</p>`; $("#bk").onclick = () => location.hash = "racks"; return; }
+  const st = rackStock(id);
+  $("#view").innerHTML = `
+    <button class="back" id="bk">← 랙 목록</button>
+    <div class="rackhead"><h2>${esc(id)}</h2><div class="z">${esc(rack.zone||"")}</div></div>
+    ${[...st].map(([item,g]) => {
+      const f = g.full.reduce((a,s)=>a+Number(s.qty),0), ob = g.open.reduce((a,s)=>a+Number(s.bags),0), u = unitOf(item);
+      return `<div class="item"><h3>${esc(itemName(item))}</h3>
+        <div class="tot">정박스 ${f}박스 · 낱봉박스 ${g.open.length}개(${fmt(ob)}${esc(u)}) · 총 ${fmt(f*perOf(item)+ob)}${esc(u)}</div>
+        ${g.full.map(s => `<div class="row"><span><span class="tag f">정박스</span> ${s.exp ? "유통 "+esc(s.exp) : "유통기한 없음"}</span><b class="num">${fmt(s.qty)}박스</b></div>`).join("")}
+        ${g.open.map(s => `<div class="row"><span><span class="tag o">낱봉</span> ${esc(s.note||"비고 없음")} <span class="hint">· ${hm(s.inAt)} 입고</span></span><b class="num">${fmt(s.bags)}${esc(u)}</b></div>`).join("")}
+      </div>`;
+    }).join("") || '<p class="empty">이 랙은 비어 있습니다. 아래 입고 버튼으로 채우세요.</p>'}
+    <section><h2 style="font-size:18px;margin-top:20px">이 랙 최근 기록</h2>${txList(rows("tx").filter(t=>t.rack===id),8)}</section>`;
+  $("#bk").onclick = () => location.hash = "racks";
+  $("#dock").hidden = false;
+  $("#bIn").onclick = () => sheetIn(id);
+  $("#bOut").onclick = () => sheetOut(id);
+}
+
+const TYPE = { in:["입고","i"], out:["출고","x"], conv:["개봉","c"] };
+function txList(list,limit){
+  list.sort((a,b)=>b.ts-a.ts);
+  if(!list.length) return '<p class="empty">기록이 없습니다.</p>';
+  return list.slice(0,limit).map(t => {
+    const u = unitOf(t.item), parts = [], ty = TYPE[t.type] || ["기타","c"];
+    if(t.full) parts.push(`정박스 ${t.full}`);
+    if(t.open) parts.push(`낱봉박스 ${t.open}`);
+    if(t.bags) parts.push(`${fmt(t.bags)}${u}`);
+    return `<div class="tx"><div><span class="tag ${ty[1]}">${ty[0]}</span> <b>${esc(itemName(t.item))}</b> · ${esc(parts.join(", "))}</div>
+      <div class="num ${t.type==="in"?"in":t.type==="out"?"out":""}">${t.type==="conv"?"±0":(t.type==="in"?"+":"−")+fmt(t.eq)}${esc(u)}</div>
+      <div class="m">${hm(t.ts)} · ${esc(t.rack)} · ${esc(t.who||"")}${t.note ? " · "+esc(t.note) : ""}</div></div>`;
+  }).join("");
+}
+
+/* ---------- 입고 ---------- */
+function openSheet(html){ $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; }
+function closeSheet(){ $("#sheet").hidden = true; $("#sheetBody").innerHTML = ""; }
+$("#sheet").addEventListener("click", e => { if(e.target.id==="sheet") closeSheet(); });
+function stepper(id,v,max){ return `<div class="step"><button type="button" data-s="${id}" data-d="-1">−</button><input id="${id}" type="number" inputmode="numeric" min="0" ${max!=null?`max="${max}"`:""} value="${v}"><button type="button" data-s="${id}" data-d="1">+</button></div>`; }
+function bindSteppers(root){
+  root.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+    const i = document.getElementById(b.dataset.s), mx = i.max===""?Infinity:+i.max;
+    i.value = Math.max(0,Math.min(mx,(+i.value||0)+ +b.dataset.d)); i.dispatchEvent(new Event("input"));
+  });
+}
+function who(){ return ls.get("who","") || "작업자"; }
+
+function sheetIn(rack){
+  const items = rows("items").sort((a,b)=>a.name.localeCompare(b.name,"ko"));
+  if(!items.length){ toast("먼저 설정에서 품목을 등록하세요"); return; }
+  const last = ls.get("lastItem","");
+  openSheet(`<h3>${esc(rack)} 입고</h3><div class="hint">작업자: ${esc(who())}</div>
+    <label for="iItem">품목</label><select id="iItem">${items.map(i=>`<option value="${esc(i.id)}" ${i.id===last?"selected":""}>${esc(i.name)} (${esc(i.per)}${esc(i.unit||"봉")}/박스)</option>`).join("")}</select>
+    <label for="iExp">유통기한 (선택)</label><input id="iExp" type="date">
+    <label for="iFull">정박스 수</label>${stepper("iFull",0)}
+    <label>낱봉 박스 (개봉된 박스)</label><div id="obs"></div>
+    <button class="btn g sm" id="addOb" style="margin-top:8px">+ 낱봉 박스 추가</button>
+    <label for="iNote">비고 (선택)</label><input id="iNote" placeholder="예: 거래처, 발주번호">
+    <div class="hint" id="iSum"></div>
+    <div class="acts"><button class="btn g" id="cx">취소</button><button class="btn p" id="ok">입고 저장</button></div>`);
+  const b = $("#sheetBody"); bindSteppers(b);
+  const obs = $("#obs");
+  const addOb = () => { const d = document.createElement("div"); d.className="ob";
+    d.innerHTML = `<input type="number" inputmode="numeric" min="1" placeholder="봉 수" aria-label="남은 봉 수"><input placeholder="비고 (예: 모서리 찢김)" aria-label="낱봉 박스 비고"><button type="button" aria-label="삭제">×</button>`;
+    d.lastChild.onclick = () => { d.remove(); sum(); }; d.querySelectorAll("input").forEach(x=>x.oninput=sum); obs.append(d); d.firstChild.focus(); };
+  const sum = () => { const it=$("#iItem").value, f=+$("#iFull").value||0, o=[...obs.children].map(d=>+d.firstChild.value||0);
+    $("#iSum").textContent = `합계: 정박스 ${f} + 낱봉박스 ${o.length}개 = ${fmt(f*perOf(it)+o.reduce((a,x)=>a+x,0))}${unitOf(it)}`; };
+  $("#addOb").onclick = addOb; $("#iFull").oninput = sum; $("#iItem").onchange = sum; sum();
+  $("#cx").onclick = closeSheet;
+  $("#ok").onclick = () => {
+    const item = $("#iItem").value, exp = $("#iExp").value, f = Math.max(0,Math.floor(+$("#iFull").value||0)), note = $("#iNote").value.trim();
+    const opens = [...obs.children].map(d => ({bags:Math.floor(+d.children[0].value||0), note:d.children[1].value.trim()})).filter(o=>o.bags>0);
+    if(!f && !opens.length){ toast("정박스 수나 낱봉 박스를 입력하세요"); return; }
+    const ts = Date.now(), ops = [];
+    if(f){ const k = fkey(rack,item,exp), cur = S.stock.get(k);
+      ops.push({col:"stock",id:k,data:{kind:"full",rack,item,exp,qty:Number(cur?.qty||0)+f,bags:0,note:"",inAt:cur?.inAt||ts}}); }
+    opens.forEach(o => ops.push({col:"stock",id:uid("o"),data:{kind:"open",rack,item,exp,qty:0,bags:o.bags,note:o.note,inAt:ts}}));
+    const bags = opens.reduce((a,o)=>a+o.bags,0);
+    ops.push({col:"tx",id:uid("t"),data:{ts,day:today(),type:"in",rack,item,exp,full:f,open:opens.length,bags,eq:f*perOf(item)+bags,note,who:who()}});
+    ls.set("lastItem",item); closeSheet();
+    apply(ops,`${rack} 입고 완료: ${itemName(item)} 정박스 ${f}, 낱봉박스 ${opens.length}`);
+  };
+}
+
+/* ---------- 출고 ---------- */
+function sheetOut(rack){
+  const st = rackStock(rack);
+  if(!st.size){ toast("이 랙에 출고할 재고가 없습니다"); return; }
+  const last = ls.get("lastItem","");
+  const first = st.has(last) ? last : [...st.keys()][0];
+  openSheet(`<h3>${esc(rack)} 출고</h3><div class="hint">작업자: ${esc(who())}</div>
+    <label for="oItem">품목</label><select id="oItem">${[...st.keys()].map(i=>`<option value="${esc(i)}" ${i===first?"selected":""}>${esc(itemName(i))}</option>`).join("")}</select>
+    <div id="oBody"></div>
+    <label for="oNote">출고처 / 비고 (선택)</label><input id="oNote" placeholder="예: 2라인, 만두 포장">
+    <div class="hint" id="oSum"></div>
+    <div class="acts"><button class="btn g" id="cx">취소</button><button class="btn o" id="ok">출고 확정</button></div>`);
+  $("#cx").onclick = closeSheet;
+  const draw = () => {
+    const item = $("#oItem").value, g = st.get(item), u = unitOf(item), per = perOf(item);
+    const fTot = g.full.reduce((a,s)=>a+Number(s.qty),0);
+    $("#oBody").innerHTML = `
+      <label for="oFull">정박스 출고 수 <span class="hint">(재고 ${fTot}박스, 유통기한 빠른 것부터 차감)</span></label>${stepper("oFull",0,fTot)}
+      <div class="hint" id="fifo"></div>
+      ${fTot ? `<label><input type="checkbox" id="oCut" style="width:20px;height:20px;min-height:0;vertical-align:middle"> 정박스 1개를 뜯어서 일부만 출고</label>
+      <div id="cutBox" hidden><input id="oCutN" type="number" inputmode="numeric" min="1" max="${per-1}" placeholder="출고할 ${esc(u)} 수 (박스당 ${per}${esc(u)})"><div class="hint">남은 양은 이 랙의 낱봉 박스로 자동 등록됩니다.</div></div>` : ""}
+      <label>낱봉 박스 선택 출고 ${g.open.length ? "" : '<span class="hint">(낱봉 박스 없음)</span>'}</label>
+      ${g.open.map(s => `<div class="pick" data-id="${esc(s.id)}"><input type="checkbox" aria-label="이 낱봉 박스 출고"><div><b>${fmt(s.bags)}${esc(u)}</b> <span class="hint">${esc(s.note||"비고 없음")} · ${hm(s.inAt)}</span></div><input type="number" inputmode="numeric" min="1" max="${esc(s.bags)}" value="${esc(s.bags)}" aria-label="출고 수량" disabled></div>`).join("")}`;
+    bindSteppers($("#oBody"));
+    $("#oBody").querySelectorAll(".pick").forEach(p => { const c = p.children[0], n = p.children[2]; c.onchange = () => { n.disabled = !c.checked; sum(); }; n.oninput = sum; });
+    const cut = $("#oCut"); if(cut){ cut.onchange = () => { $("#cutBox").hidden = !cut.checked; sum(); }; $("#oCutN").oninput = sum; }
+    $("#oFull").oninput = sum; sum();
+  };
+  const plan = () => {
+    const item = $("#oItem").value, g = st.get(item), per = perOf(item);
+    const fTot = g.full.reduce((a,s)=>a+Number(s.qty),0);
+    const f = Math.max(0,Math.floor(+$("#oFull").value||0));
+    const cut = $("#oCut")?.checked ? Math.floor(+$("#oCutN").value||0) : 0;
+    const picks = [...$("#oBody").querySelectorAll(".pick")].filter(p=>p.children[0].checked).map(p => ({s:S.stock.get(p.dataset.id) && {id:p.dataset.id,...S.stock.get(p.dataset.id)}, n:Math.floor(+p.children[2].value||0)}));
+    return {item,g,per,fTot,f,cut,picks};
+  };
+  const sum = () => {
+    const {item,g,per,f,cut,picks} = plan(), u = unitOf(item);
+    let left = f + (cut?1:0); const take = [];
+    for(const s of g.full){ if(left<=0) break; const k = Math.min(left,Number(s.qty)); take.push(`${s.exp||"기한없음"} ${k}박스`); left -= k; }
+    $("#fifo").textContent = take.length ? "차감 순서: " + take.join(", ") : "";
+    $("#oSum").textContent = `출고 합계: ${fmt(f*per + (cut>0?cut:0) + picks.reduce((a,p)=>a+p.n,0))}${u}`;
+  };
+  $("#oItem").onchange = draw; draw();
+  $("#ok").onclick = () => {
+    const {item,g,per,fTot,f,cut,picks} = plan(), note = $("#oNote").value.trim(), u = unitOf(item);
+    if(f + (cut?1:0) > fTot){ toast("정박스 재고보다 많이 출고할 수 없습니다"); return; }
+    if($("#oCut")?.checked && !(cut>0 && cut<per)){ toast(`뜯어서 출고할 수량은 1~${per-1}${u} 사이로 입력하세요`); return; }
+    for(const p of picks){ if(!p.s){ toast("선택한 낱봉 박스가 이미 출고됐습니다. 다시 열어주세요"); return; } if(!(p.n>0 && p.n<=Number(p.s.bags))){ toast("낱봉 출고 수량을 확인하세요"); return; } }
+    if(!f && !cut && !picks.length){ toast("출고할 정박스 수를 넣거나 낱봉 박스를 선택하세요"); return; }
+    const ts = Date.now(), ops = [];
+    let left = f + (cut?1:0);
+    for(const s of g.full){ if(left<=0) break; const cur = S.stock.get(s.id); const k = Math.min(left,Number(cur.qty)); left -= k;
+      ops.push(Number(cur.qty)-k>0 ? {col:"stock",id:s.id,data:{...cur,qty:Number(cur.qty)-k}} : {col:"stock",id:s.id,data:null}); }
+    let bags = 0, openOut = 0;
+    for(const p of picks){ bags += p.n;
+      if(p.n===Number(p.s.bags)){ openOut++; ops.push({col:"stock",id:p.s.id,data:null}); }
+      else { const {id,...rest} = p.s; ops.push({col:"stock",id,data:{...rest,bags:Number(p.s.bags)-p.n}}); } }
+    if(cut){
+      const exp = g.full[0]?.exp || "";
+      ops.push({col:"tx",id:uid("t"),data:{ts,day:today(),type:"conv",rack,item,exp,full:1,open:1,bags:0,eq:0,note:"정박스 개봉",who:who()}});
+      ops.push({col:"stock",id:uid("o"),data:{kind:"open",rack,item,exp,qty:0,bags:per-cut,note:"정박스 개봉 후 잔량",inAt:ts}});
+      bags += cut;
+    }
+    ops.push({col:"tx",id:uid("t"),data:{ts:ts+1,day:today(),type:"out",rack,item,exp:"",full:f,open:openOut,bags,eq:f*per+bags,note,who:who()}});
+    ls.set("lastItem",item); closeSheet();
+    apply(ops,`${rack} 출고 완료: ${itemName(item)} ${fmt(f*per+bags)}${u}`);
+  };
+}
+
+/* ---------- 수불부 ---------- */
+let period = ls.get("period","month");
+function range(){
+  const d = new Date(), t = today();
+  if(period==="today") return [t,t];
+  if(period==="week"){ const s = new Date(d); s.setDate(d.getDate()-((d.getDay()+6)%7)); return [dayOf(s),t]; }
+  if(period==="custom") return [ls.get("from",t), ls.get("to",t)];
+  return [t.slice(0,8)+"01", t];
+}
+function ledgerRows(){
+  const [from,to] = range(), m = new Map();
+  for(const t of rows("tx")){
+    if(!m.has(t.item)) m.set(t.item,{open:0,in:0,out:0});
+    const r = m.get(t.item), sign = t.type==="in"?1:t.type==="out"?-1:0, eq = Number(t.eq);
+    if(t.day < from) r.open += sign*eq;
+    else if(t.day <= to){ if(sign>0) r.in += eq; if(sign<0) r.out += eq; }
+  }
+  const now = new Map();
+  for(const s of rows("stock")){ if(!now.has(s.item)) now.set(s.item,{f:0,o:0,b:0}); const n = now.get(s.item); if(s.kind==="full") n.f += Number(s.qty); else { n.o++; n.b += Number(s.bags); } }
+  return [...m].map(([item,r]) => ({item,...r,close:r.open+r.in-r.out,now:now.get(item)||{f:0,o:0,b:0}})).sort((a,b)=>itemName(a.item).localeCompare(itemName(b.item),"ko"));
+}
+function viewLedger(){
+  const [from,to] = range(), L = ledgerRows();
+  const inP = rows("tx").filter(t=>t.day>=from&&t.day<=to);
+  const fItem = ls.get("fItem","");
+  $("#view").innerHTML = `
+    <section>
+      <div class="bar" style="margin-bottom:12px">
+        ${[["today","오늘"],["week","이번 주"],["month","이번 달"],["custom","기간 지정"]].map(([k,l])=>`<button class="btn sm ${period===k?"p":"g"}" data-p="${k}">${l}</button>`).join("")}
+      </div>
+      <div class="bar" ${period==="custom"?"":"hidden"} style="margin-bottom:12px"><input type="date" id="from" value="${from}" style="width:auto"> ~ <input type="date" id="to" value="${to}" style="width:auto"></div>
+      <div class="kpis"><div class="kpi"><b>${inP.filter(t=>t.type==="in").length}</b><span>입고 건수</span></div><div class="kpi"><b>${inP.filter(t=>t.type==="out").length}</b><span>출고 건수</span></div><div class="kpi"><b>${L.length}</b><span>관리 품목</span></div></div>
+      <h2>품목별 수불 <span class="hint" style="font-weight:400">${from} ~ ${to} · 봉(낱개) 환산</span></h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>품목</th><th>기초</th><th>입고</th><th>출고</th><th>기말</th><th>현재 구성</th></tr></thead><tbody>
+      ${L.map(r => { const u = esc(unitOf(r.item)); return `<tr><td data-l="품목"><b>${esc(itemName(r.item))}</b></td><td data-l="기초" class="num">${fmt(r.open)}</td><td data-l="입고" class="num in">+${fmt(r.in)}</td><td data-l="출고" class="num out">−${fmt(r.out)}</td><td data-l="기말" class="num">${fmt(r.close)}${u}</td><td data-l="현재 구성">정 ${r.now.f} · 낱봉 ${r.now.o}(${fmt(r.now.b)}${u})</td></tr>`; }).join("") || '<tr><td colspan="6" class="empty">기록이 없습니다</td></tr>'}
+      </tbody></table></div>
+      <p class="hint">전체 기록은 구글 시트의 '입출고기록' 탭에서 엑셀처럼 볼 수 있습니다.</p>
+    </section>
+    <section><h2>입출고 기록</h2>
+      <select id="fItem" style="margin-bottom:8px"><option value="">전체 품목</option>${rows("items").map(i=>`<option value="${esc(i.id)}" ${i.id===fItem?"selected":""}>${esc(i.name)}</option>`).join("")}</select>
+      ${txList(inP.filter(t=>!fItem||t.item===fItem),300)}
+    </section>`;
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { period = b.dataset.p; ls.set("period",period); viewLedger(); });
+  const fi = $("#from"), ti = $("#to"); fi.onchange = () => { ls.set("from",fi.value); viewLedger(); }; ti.onchange = () => { ls.set("to",ti.value); viewLedger(); };
+  $("#fItem").onchange = e => { ls.set("fItem",e.target.value); viewLedger(); };
+}
+
+/* ---------- 설정 ---------- */
+function viewSetup(){
+  const items = rows("items").sort((a,b)=>a.name.localeCompare(b.name,"ko")), racks = rows("racks").sort((a,b)=>a.id.localeCompare(b.id));
+  $("#view").innerHTML = `
+    <section><h2>내 이름</h2><input id="who" value="${esc(ls.get("who",""))}" placeholder="입출고 기록에 남을 작업자 이름"><div class="hint">이 폰에만 저장됩니다.</div>
+      <div class="bar" style="margin-top:10px"><button class="btn g sm" id="rePin">PIN 다시 입력</button><span class="hint">${ls.get("pin","") ? "이 폰은 PIN이 저장되어 있습니다." : "아직 PIN을 입력하지 않았습니다."}</span></div></section>
+    <section><h2>품목</h2>
+      <div class="list">${items.map(i=>`<div class="row"><span><b>${esc(i.name)}</b> <span class="hint">${esc(i.per)}${esc(i.unit||"봉")}/박스</span></span><span class="bar"><button class="btn g sm" data-ei="${esc(i.id)}">수정</button><button class="btn g sm" data-di="${esc(i.id)}">삭제</button></span></div>`).join("") || '<p class="empty">품목이 없습니다.</p>'}</div>
+      <div class="item" style="margin-top:10px"><input id="nName" placeholder="품목명 (예: 내포장 비닐 1kg)">
+        <div class="bar" style="margin-top:8px;flex-wrap:nowrap"><input id="nPer" type="number" inputmode="numeric" min="1" placeholder="박스당 수량"><input id="nUnit" placeholder="단위 (봉)" style="max-width:110px"><button class="btn p" id="addI">추가</button></div></div>
+    </section>
+    <section><h2>랙</h2>
+      <div class="list">${racks.map(r=>`<div class="row"><span><b>${esc(r.id)}</b> <span class="hint">${esc(r.zone||"")}</span></span><button class="btn g sm" data-dr="${esc(r.id)}">삭제</button></div>`).join("") || '<p class="empty">랙이 없습니다.</p>'}</div>
+      <div class="item" style="margin-top:10px"><div class="bar" style="flex-wrap:nowrap"><input id="rId" placeholder="랙 번호 (예: C-01)" style="max-width:150px"><input id="rZone" placeholder="위치 설명"><button class="btn p" id="addR">추가</button></div><div class="hint">랙 번호는 영문·숫자·하이픈(-)만 쓸 수 있습니다.</div></div>
+    </section>
+    <section><h2>QR 라벨</h2>
+      <p class="note">QR에는 <b>이 화면 주소 + 랙 번호</b>만 들어갑니다. 재고가 바뀌어도 라벨은 다시 뽑지 않아도 됩니다. 이미지를 길게 눌러 저장한 뒤 라벨지에 인쇄하세요.</p>
+      <p class="hint" id="baseTxt"></p>
+      <div class="labels" id="labels" style="margin-top:12px"></div>
+    </section>`;
+  $("#baseTxt").textContent = APP_URL ? "주소: " + APP_URL + "?rack=랙번호" : "인터넷 주소로 열면 라벨이 만들어집니다.";
+  $("#who").onchange = e => ls.set("who",e.target.value.trim());
+  $("#rePin").onclick = () => askPin(() => { toast("PIN을 저장했습니다"); viewSetup(); });
+  $("#addI").onclick = () => { const name=$("#nName").value.trim(), per=Math.floor(+$("#nPer").value||0), unit=$("#nUnit").value.trim()||"봉";
+    if(!name||per<1){ toast("품목명과 박스당 수량을 입력하세요"); return; } apply([{col:"items",id:uid("i"),data:{name,per,unit}}],`품목 추가: ${name}`); };
+  document.querySelectorAll("[data-ei]").forEach(b => b.onclick = () => editItem(b.dataset.ei));
+  document.querySelectorAll("[data-di]").forEach(b => b.onclick = () => {
+    const id = b.dataset.di; if(rows("stock").some(s=>s.item===id)){ toast("재고가 남은 품목은 삭제할 수 없습니다"); return; }
+    apply([{col:"items",id,data:null}],`품목 삭제: ${itemName(id)}`); });
+  $("#addR").onclick = () => { const id=$("#rId").value.trim().toUpperCase(), zone=$("#rZone").value.trim();
+    if(!/^[A-Z0-9][A-Z0-9-]{0,19}$/.test(id)){ toast("랙 번호를 영문·숫자·하이픈으로 입력하세요"); return; }
+    if(S.racks.has(id)){ toast("이미 있는 랙 번호입니다"); return; } apply([{col:"racks",id,data:{zone}}],`랙 추가: ${id}`); };
+  document.querySelectorAll("[data-dr]").forEach(b => b.onclick = () => {
+    const id = b.dataset.dr; if(rows("stock").some(s=>s.rack===id)){ toast("재고가 있는 랙은 삭제할 수 없습니다"); return; }
+    apply([{col:"racks",id,data:null}],`랙 삭제: ${id}`); });
+  drawLabels(racks);
+}
+function editItem(id){
+  const i = S.items.get(id);
+  openSheet(`<h3>품목 수정</h3><label for="eName">품목명</label><input id="eName" value="${esc(i.name)}">
+    <label for="ePer">박스당 수량</label><input id="ePer" type="number" inputmode="numeric" min="1" value="${esc(i.per)}">
+    <label for="eUnit">단위</label><input id="eUnit" value="${esc(i.unit||"봉")}">
+    <div class="hint">박스당 수량을 바꾸면 이후 기록부터 적용됩니다.</div>
+    <div class="acts"><button class="btn g" id="cx">취소</button><button class="btn p" id="ok">저장</button></div>`);
+  $("#cx").onclick = closeSheet;
+  $("#ok").onclick = () => { const name=$("#eName").value.trim(), per=Math.floor(+$("#ePer").value||0), unit=$("#eUnit").value.trim()||"봉";
+    if(!name||per<1){ toast("품목명과 박스당 수량을 확인하세요"); return; } closeSheet(); apply([{col:"items",id,data:{name,per,unit}}],"품목을 수정했습니다"); };
+}
+function drawLabels(racks){
+  const box = $("#labels");
+  if(!APP_URL){ box.innerHTML = ""; return; }
+  if(typeof qrcode !== "function"){ box.innerHTML = '<p class="empty">QR 도구를 불러오지 못했습니다.</p>'; return; }
+  box.innerHTML = "";
+  for(const r of racks){
+    const url = APP_URL + "?rack=" + encodeURIComponent(r.id), qr = qrcode(0,"M"); qr.addData(url); qr.make();
+    const n = qr.getModuleCount(), cell = 8, q = 4*cell, W = n*cell+q*2, c = document.createElement("canvas");
+    c.width = W; c.height = W + 90; const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.fillStyle = "#000";
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) if(qr.isDark(i,j)) x.fillRect(q+j*cell,q+i*cell,cell,cell);
+    x.textAlign = "center"; x.font = "700 56px sans-serif"; x.fillText(r.id,W/2,W+40);
+    x.font = "22px sans-serif"; x.fillStyle = "#444"; x.fillText(r.zone||"",W/2,W+75);
+    const f = document.createElement("figure"), img = new Image(); img.src = c.toDataURL("image/png"); img.alt = r.id + " 랙 QR"; f.append(img); box.append(f);
+  }
+}
+
+/* ---------- QR 스캐너: 실시간 카메라 → 안 되면 사진 → 안 되면 직접 선택 ---------- */
+let stream = null, scanTimer = null;
+function rackFromText(t){
+  t = String(t||"").trim();
+  const m = t.match(/[?&#]rack[=-]([A-Za-z0-9-]+)/i) || t.match(/^([A-Za-z0-9][A-Za-z0-9-]{0,19})$/);
+  return m ? m[1].toUpperCase() : null;
+}
+function gotRack(text,src){
+  const id = rackFromText(text);
+  if(!id){ $("#scanMsg").textContent = "이 창고 랙 QR이 아닙니다"; $("#scanDiag").textContent = "읽은 내용: " + String(text).slice(0,120); return false; }
+  if(!S.racks.has(id)){ $("#scanMsg").textContent = `"${id}" 랙이 등록되어 있지 않습니다`; return false; }
+  closeScanner(); closeSheet(); location.hash = "rack-" + id; toast(`${id} 랙을 열었습니다`);
+  return true;
+}
+async function openScanner(){
+  const sc = $("#scanner"); sc.hidden = false;
+  $("#scanDiag").textContent = "";
+  $("#scanPick").innerHTML = rows("racks").sort((a,b)=>a.id.localeCompare(b.id)).map(r=>`<a class="btn g" target="_self" href="#rack-${esc(r.id)}">${esc(r.id)}</a>`).join("");
+  $("#scanPick").querySelectorAll("a").forEach(a => a.onclick = () => closeScanner());
+  $("#scanMsg").textContent = "카메라 켜는 중…";
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || typeof jsQR !== "function"){
+    $("#scanMsg").textContent = "이 화면에서는 실시간 카메라를 쓸 수 없습니다. 아래 '사진 찍어서 인식'을 누르세요.";
+    $("#scanDiag").textContent = (typeof jsQR !== "function" ? "QR 도구 없음 · " : "") + "실시간 카메라 미지원";
+    return;
+  }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    if(sc.hidden){ stopStream(); return; }
+    const v = $("#vid"); v.srcObject = stream; await v.play();
+    $("#scanMsg").textContent = "랙 QR을 네모 안에 비추세요";
+    const c = document.createElement("canvas"), x = c.getContext("2d",{willReadFrequently:true});
+    const tick = () => {
+      if(!stream) return;
+      if(v.readyState >= 2 && v.videoWidth){
+        const k = Math.min(1, 720/Math.max(v.videoWidth,v.videoHeight)); c.width = Math.round(v.videoWidth*k); c.height = Math.round(v.videoHeight*k);
+        x.drawImage(v,0,0,c.width,c.height);
+        const r = jsQR(x.getImageData(0,0,c.width,c.height).data, c.width, c.height, {inversionAttempts:"dontInvert"});
+        if(r && r.data && gotRack(r.data,"live")) return;
+      }
+      scanTimer = setTimeout(tick, 220);
+    };
+    tick();
+  }catch(e){
+    stopStream();
+    $("#scanMsg").textContent = "카메라를 켤 수 없습니다. 아래 '사진 찍어서 인식'을 누르세요.";
+    $("#scanDiag").textContent = "실시간 카메라: " + (e && e.name || "오류");
+  }
+}
+function stopStream(){ clearTimeout(scanTimer); if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } $("#vid").srcObject = null; }
+function closeScanner(){ stopStream(); $("#scanner").hidden = true; }
+$("#scanTop").onclick = openScanner;
+$("#scanClose").onclick = closeScanner;
+
+/* 사진 한 장에서 QR 읽기 (실시간 카메라가 막힌 경우) */
+async function readQR(img){
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  if("BarcodeDetector" in window){
+    try{ const r = await new BarcodeDetector({formats:["qr_code"]}).detect(img); if(r[0]?.rawValue) return r[0].rawValue; }catch(e){}
+  }
+  if(typeof jsQR !== "function") return null;
+  const tries = [[1,1000],[0.6,1000],[1,1600],[0.4,900],[0.6,1600],[1,700],[0.3,800],[1,2400],[0.45,1400]];
+  for(const [crop,max] of tries){
+    const cw = W*crop, ch = H*crop, sx = (W-cw)/2, sy = (H-ch)/2;
+    const k = Math.min(max/Math.max(cw,ch), 2), w = Math.round(cw*k), h = Math.round(ch*k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,sx,sy,cw,ch,0,0,w,h);
+    const r = jsQR(x.getImageData(0,0,w,h).data, w, h, {inversionAttempts:"attemptBoth"});
+    if(r && r.data) return r.data;
+    await pause();
+  }
+  return null;
+}
+document.addEventListener("change", async e => {
+  if(!e.target.classList || !e.target.classList.contains("camIn")) return;
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  stopStream();
+  const busy = showBusy("QR 읽는 중…");
+  let img, url;
+  try{
+    url = URL.createObjectURL(f); img = new Image();
+    await new Promise((ok,no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    await pause();
+    const text = await readQR(img);
+    if(!text){ $("#scanMsg").textContent = "사진에서 QR을 찾지 못했습니다. QR이 가운데 크게 나오게 다시 찍거나 아래에서 랙을 고르세요."; $("#scanDiag").textContent = `사진 ${img.naturalWidth}×${img.naturalHeight}`; return; }
+    gotRack(text,"photo");
+  }catch(err){ $("#scanMsg").textContent = "사진을 열지 못했습니다. 다시 찍어주세요."; }
+  finally{ busy.remove(); if(url) URL.revokeObjectURL(url); }
+});
+
+/* ---------- 시작 ---------- */
+window.addEventListener("hashchange", () => { closeSheet(); render(); window.scrollTo(0,0); });
+function setMode(t){ $("#mode").textContent = t; }
+
+async function start(){
+  if(START_RACK) location.hash = "rack-" + String(START_RACK).toUpperCase().replace(/[^A-Z0-9-]/g,"");
+  if(GAS){
+    setMode("구글 시트에서 불러오는 중…");
+    try{ load(await call("getAll")); setMode("구글 시트 연결됨 · " + hm(Date.now())); }
+    catch(e){ setMode("불러오지 못했습니다 · 새로고침하세요"); }
+    setInterval(() => { if(!document.hidden) refresh(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if(!document.hidden) refresh(); });
+  } else { sampleData(); setMode("미리보기 (저장 안 됨)"); }
+  render();
+}
+start();
+}
+</script>
+</body>
+</html>
